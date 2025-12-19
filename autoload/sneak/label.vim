@@ -119,7 +119,7 @@ func! s:do_label(s, v, reverse, label, flip_next_labels_keys) abort "{{{
       endif
     endif  " ...else we just switched directions, do not overflow.
   elseif choice == "\<Esc>"
-    normal! `z
+    call cursor(g:_sneak_curpos)
     return ''
   elseif (strlen(g:sneak_opt.label_esc) && choice ==# g:sneak_opt.label_esc)
         \ || -1 != index(["\<Esc>", "\<C-c>"], choice)

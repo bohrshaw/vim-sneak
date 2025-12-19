@@ -80,7 +80,7 @@ endf
 func! sneak#to(op, input, inputlen, count, register, repeatmotion, reverse, inclusive, label) abort "{{{
   " Mark the current cursor position to be able to jump back to it when the user
   " cancels the jump.
-  normal! mz
+  let g:_sneak_curpos = getpos('.')[1:2]
 
   if empty(a:input) "user canceled
     if a:op ==# 'c'  " user <esc> during change-operation should return to previous mode.
