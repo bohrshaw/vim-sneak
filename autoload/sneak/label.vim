@@ -120,6 +120,11 @@ func! s:do_label(s, v, reverse, label, flip_next_labels_keys) abort "{{{
     endif  " ...else we just switched directions, do not overflow.
   elseif choice == "\<Esc>"
     call cursor(g:_sneak_curpos)
+    " Signal sneak#to() so it can cancel a pending operator (see
+    " sneak#to()). Without this, restoring the cursor alone still lets
+    " the operator apply to the start position (e.g. the current line
+    " when the motion was prefixed with V).
+    let g:_sneak_label_esc = 1
     return ''
   elseif (strlen(g:sneak_opt.label_esc) && choice ==# g:sneak_opt.label_esc)
         \ || -1 != index(["\<Esc>", "\<C-c>"], choice)

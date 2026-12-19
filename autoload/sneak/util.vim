@@ -16,7 +16,21 @@ endf
 func! sneak#util#getc() abort
   sleep 1m
   let c = (has('patch-9.1.1070') || has('nvim-0.11')) ? getchar(-1,{'cursor':'keep'}) : getchar()
-  return type(c) == type(0) ? nr2char(c) : c
+  if type(c) != type('') || len(c) <= 1
+    return type(c) == type(0) ? nr2char(c) : c
+  endif
+  " getchar() may return several pending keys as one string (e.g.
+  " <Esc> followed immediately by another key). Return only the
+  " first key and feed the rest back for the next getchar(), so
+  " callers comparing against a single key (e.g. <Esc> in
+  " label-mode) see it instead of a combined string.
+  if c[0] ==# nr2char(0x80) && len(c) > 3
+    " Special key: 3-byte K_ encoding (0x80 0xfc 0xXX).
+    call feedkeys(c[3:], 'n')
+    return c[:2]
+  endif
+  call feedkeys(strcharpart(c, 1), 'n')
+  return strcharpart(c, 0, 1)
 endf
 
 func! sneak#util#getchar() abort

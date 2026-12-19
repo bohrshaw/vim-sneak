@@ -77,7 +77,12 @@ endf
 
 " input:      may be shorter than inputlen if the user pressed <enter> at the prompt.
 " inclusive:  0: t-like, 1: f-like, 2: /-like
-func! sneak#to(op, input, inputlen, count, register, repeatmotion, reverse, inclusive, label) abort "{{{
+func! sneak#to(op, input, inputlen, count, register, repeatmotion, reverse, inclusive, label, ...) abort "{{{
+  " Optional 10th arg: linewise operator-pending motion. The V is fed
+  " only after a target has been chosen (see below), never upfront:
+  " a V in the mapping RHS commits to the current line before the
+  " label prompt, so <Esc> there could never cancel the operator.
+  let linewise = a:0 > 0 ? a:1 : 0
   " Mark the current cursor position to be able to jump back to it when the user
   " cancels the jump.
   let g:_sneak_curpos = getpos('.')[1:2]
@@ -223,8 +228,33 @@ func! sneak#to(op, input, inputlen, count, register, repeatmotion, reverse, incl
   " Operators always invoke label-mode.
   " If a:label is a string set it as the target, without prompting.
   let label = a:label !~# '[012]' ? a:label : ''
+  let g:_sneak_label_esc = 0
   let target = (2 == a:label || !empty(label) || (a:label && g:sneak_opt.label && (is_op || s.hasmatches(1)))) && !max(bounds)
         \ ? sneak#label#to(s, is_v, label) : ""
+
+  if is_op && get(g:, '_sneak_label_esc', 0)
+    " <Esc> in label-mode cancels the whole operation: restoring the
+    " cursor gives a zero-length motion, which Vim cancels (a
+    " following key is then a plain motion, not an operator motion).
+    " 'c' is the exception: a zero-length change enters insert mode,
+    " so escape it again, as in the empty-input case above.
+    call cursor(g:_sneak_curpos)
+    call sneak#util#removehl()
+    if v:operator ==# 'c'
+      call feedkeys((col('.') > 1 && col('.') < col('$') ? "\<RIGHT>" : '') . "\<C-\>\<C-G>", 'n')
+    endif
+    return
+  endif
+
+  if is_op && linewise
+    " Make the motion linewise now that a target is known: back to
+    " the start, feed V, then go to the target. (Feeding V after the
+    " move would select only the target line.)
+    let target_pos = getpos('.')[1:2]
+    call cursor(g:_sneak_curpos)
+    call feedkeys("V", 'x')
+    call cursor(target_pos)
+  endif
 
   if nudge
     call sneak#util#nudge(a:reverse) "undo nudge for t

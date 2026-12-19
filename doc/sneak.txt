@@ -86,7 +86,9 @@ VISUAL-MODE~
 LABEL-MODE~
     Key Sequence             | Description
     -------------------------|----------------------------------------------
-    <Space> or <Esc>         | Exit |sneak-label-mode| where the cursor is.
+    <Space>                  | Exit |sneak-label-mode| where the cursor is.
+    <Esc>                    | Cancel |sneak-label-mode| (with an operator pending,
+                             | the operator is cancelled too).
     <Tab>                    | Label the next set of matches.
     <BS> or <S-Tab>          | Label the previous set of matches.
 
